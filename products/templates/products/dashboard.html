@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block page_title %}Dashboard Overview{% endblock %}
+
+{% block content %}
+
+<p class="subtitle">Welcome, {{ user.get_username }}!</p>
+
+{% if not user_role %}
+
+<div class="notice">
+    Your account does not have a role yet, so you can't see inventory data.
+    Please ask an administrator to give you the <strong>Admin</strong> or <strong>Staff</strong> role.
+</div>
+
+{% else %}
+
+<!-- Statistics -->
+
+<div class="stats">
+
+    <div class="card">
+        <h3>Total Products</h3>
+        <h1>{{ total_products }}</h1>
+    </div>
+
+    <div class="card">
+        <h3>Total Stock Quantity</h3>
+        <h1>{{ total_stock }}</h1>
+    </div>
+
+    <div class="card">
+        <h3>Low Stock Products</h3>
+        <h1>{{ low_stock }}</h1>
+    </div>
+
+    <div class="card">
+        <h3>Total Stock Value</h3>
+        <h1>₹{{ stock_value|floatformat:2 }}</h1>
+    </div>
+
+</div>
+
+
+<!-- Quick Actions (only the ones this user may use) -->
+
+<div class="section">
+
+    <h2>Quick Actions</h2>
+
+    <div class="actions">
+
+        {% if perms.products.view_product %}
+        <div class="action-card">
+            <h3>View Products</h3>
+            <p>View and search all available products.</p>
+            <a href="{% url 'product_list' %}" class="btn">View Products</a>
+        </div>
+        {% endif %}
+
+        {% if perms.products.add_product %}
+        <div class="action-card">
+            <h3>Add Product</h3>
+            <p>Add new products to your inventory.</p>
+            <a href="{% url 'add_product' %}" class="btn">Add Product</a>
+        </div>
+        {% endif %}
+
+        {% if perms.inventory.add_stocktransaction %}
+        <div class="action-card">
+            <h3>Stock In / Out</h3>
+            <p>Record products received or issued.</p>
+            <a href="{% url 'stock_in' %}" class="btn btn-success">Stock In</a>
+            <a href="{% url 'stock_out' %}" class="btn btn-danger">Stock Out</a>
+        </div>
+        {% endif %}
+
+        {% if perms.inventory.view_stocktransaction %}
+        <div class="action-card">
+            <h3>Transaction History</h3>
+            <p>See every stock movement.</p>
+            <a href="{% url 'transaction_history' %}" class="btn">View History</a>
+        </div>
+        {% endif %}
+
+        {% if perms.auth.view_user %}
+        <div class="action-card">
+            <h3>User Management</h3>
+            <p>Add users and manage their roles.</p>
+            <a href="{% url 'user_list' %}" class="btn">Manage Users</a>
+        </div>
+        {% endif %}
+
+        {% if user.is_staff %}
+        <div class="action-card">
+            <h3>Admin Panel</h3>
+            <p>Manage your application administration.</p>
+            <a href="/admin/" class="btn">Open Admin</a>
+        </div>
+        {% endif %}
+
+    </div>
+
+</div>
+
+
+<!-- Recent Products -->
+
+{% if perms.products.view_product %}
+
+<div class="section">
+
+    <h2>Recent Products</h2>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Product Name</th>
+                    <th>Product Code</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Quantity</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for product in recent_products %}
+
+                <tr>
+                    <td>{{ product.product_name }}</td>
+                    <td>{{ product.product_code }}</td>
+                    <td>{{ product.category }}</td>
+                    <td>₹{{ product.price }}</td>
+                    <td>{{ product.quantity }}</td>
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="5" class="no-data">No products available.</td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endif %}
+
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+
+{% block title %}Cancel Sale{% endblock %}
+
+{% block page_title %}Sales Management{% endblock %}
+
+{% block content %}
+
+<div class="form-card">
+
+    <h1 class="danger">Cancel Sale {{ sale.invoice_number }}</h1>
+
+    <p class="subtitle">
+        Customer: <strong>{{ sale.customer_name }}</strong> ·
+        Total: <strong>₹{{ sale.grand_total|floatformat:2 }}</strong> ·
+        {{ sale.created_at|date:"d M Y, h:i A" }}
+    </p>
+
+    <div class="warning">
+        <strong>Please confirm.</strong> Cancelling will return these items to stock
+        and record them in the Transaction History. The sale and its invoice are kept
+        and marked as <strong>Cancelled</strong>. This cannot be undone.
+    </div>
+
+    <table class="detail-table">
+        {% for item in items %}
+        <tr>
+            <th>{{ item.product_name }} ({{ item.product_code }})</th>
+            <td>+{{ item.quantity }} back to stock</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label for="{{ form.reason.id_for_label }}">Reason (optional)</label>
+            {{ form.reason }}
+            {{ form.reason.errors }}
+        </div>
+
+        <div class="buttons">
+
+            <button type="submit" class="btn btn-danger">
+                Yes, Cancel Sale
+            </button>
+
+            <a href="{% url 'sale_detail' sale.id %}" class="btn btn-secondary">
+                Keep Sale
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

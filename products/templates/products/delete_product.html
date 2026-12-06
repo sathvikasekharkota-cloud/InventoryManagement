@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Product{% endblock %}
+
+{% block page_title %}Product Management{% endblock %}
+
+{% block content %}
+
+<div class="form-card">
+
+    <h1 class="danger">Delete Product</h1>
+
+    {% if transaction_count %}
+
+        <p class="subtitle">
+            This product cannot be deleted.
+        </p>
+
+        <div class="warning">
+            <strong>{{ product.product_name }}</strong> has
+            {{ transaction_count }} stock transaction{{ transaction_count|pluralize }}.
+            Products with stock history are kept so the history stays complete.
+        </div>
+
+    {% else %}
+
+        <p class="subtitle">
+            Please confirm that you want to delete this product.
+        </p>
+
+        <div class="warning">
+            <strong>Warning:</strong> This action cannot be undone.
+            The product will be permanently removed from your inventory.
+        </div>
+
+    {% endif %}
+
+    <table class="detail-table">
+        <tr>
+            <th>Product Name</th>
+            <td>{{ product.product_name }}</td>
+        </tr>
+        <tr>
+            <th>Product Code</th>
+            <td>{{ product.product_code }}</td>
+        </tr>
+        <tr>
+            <th>Category</th>
+            <td>{{ product.category }}</td>
+        </tr>
+        <tr>
+            <th>Price</th>
+            <td>₹{{ product.price|floatformat:2 }}</td>
+        </tr>
+        <tr>
+            <th>Quantity</th>
+            <td>{{ product.quantity }}</td>
+        </tr>
+    </table>
+
+    {% if transaction_count %}
+
+        <div class="buttons">
+            <a href="{% url 'product_list' %}" class="btn btn-secondary">
+                Back to Products
+            </a>
+        </div>
+
+    {% else %}
+
+        <form method="POST">
+
+            {% csrf_token %}
+
+            <div class="buttons">
+
+                <button type="submit" class="btn btn-danger">
+                    Yes, Delete Product
+                </button>
+
+                <a href="{% url 'product_list' %}" class="btn btn-secondary">
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

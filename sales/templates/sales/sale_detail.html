@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block title %}Sale {{ sale.invoice_number }}{% endblock %}
+
+{% block page_title %}Sale Details{% endblock %}
+
+{% block content %}
+
+<div class="section-actions">
+
+    <a href="{% url 'sale_history' %}" class="link">← Back to Sales History</a>
+
+    <div class="row-actions">
+        <a href="{% url 'sale_invoice' sale.id %}" class="btn">View / Print Invoice</a>
+        <a href="{% url 'sale_invoice_pdf' sale.id %}" class="btn btn-secondary">Download PDF</a>
+        {% if perms.sales.cancel_sale and not sale.is_cancelled %}
+        <a href="{% url 'sale_cancel' sale.id %}" class="btn btn-danger">Cancel Sale</a>
+        {% endif %}
+    </div>
+
+</div>
+
+{% if sale.is_cancelled %}
+<div class="warning">
+    <strong>This sale was cancelled</strong>
+    on {{ sale.cancelled_at|date:"d M Y, h:i A" }}
+    by {{ sale.cancelled_by.get_username }}.
+    All items were returned to stock.
+    {% if sale.cancel_reason %}<br>Reason: {{ sale.cancel_reason }}{% endif %}
+</div>
+{% endif %}
+
+<div class="two-columns">
+
+    <div class="sale-card">
+
+        <h3>Sale Information</h3>
+
+        <table class="detail-table">
+            <tr>
+                <th>Invoice No.</th>
+                <td><strong>{{ sale.invoice_number }}</strong></td>
+            </tr>
+            <tr>
+                <th>Date &amp; Time</th>
+                <td>{{ sale.created_at|date:"d M Y, h:i A" }}</td>
+            </tr>
+            <tr>
+                <th>Status</th>
+                <td><span class="badge badge-{{ sale.status|lower }}">{{ sale.get_status_display }}</span></td>
+            </tr>
+            <tr>
+                <th>Sold By</th>
+                <td>{{ sale.created_by.get_username }}</td>
+            </tr>
+        </table>
+
+    </div>
+
+    <div class="sale-card">
+
+        <h3>Customer</h3>
+
+        <table class="detail-table">
+            <tr>
+                <th>Name</th>
+                <td>{{ sale.customer_name }}</td>
+            </tr>
+            <tr>
+                <th>Phone</th>
+                <td>{{ sale.customer_phone|default:"-" }}</td>
+            </tr>
+            <tr>
+                <th>Address</th>
+                <td>{{ sale.customer_address|default:"-"|linebreaksbr }}</td>
+            </tr>
+        </table>
+
+    </div>
+
+</div>
+
+<div class="sale-card">
+
+    <h3>Items</h3>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Product Name</th>
+                    <th>Product Code</th>
+                    <th class="text-right">Unit Price</th>
+                    <th class="text-right">Quantity</th>
+                    <th class="text-right">Line Total</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ item.product_name }}</td>
+                    <td>{{ item.product_code }}</td>
+                    <td class="text-right">₹{{ item.unit_price|floatformat:2 }}</td>
+                    <td class="text-right quantity">{{ item.quantity }}</td>
+                    <td class="text-right">₹{{ item.line_total|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="totals">
+
+        <div class="totals-row">
+            <span>Subtotal</span>
+            <strong>₹{{ sale.subtotal|floatformat:2 }}</strong>
+        </div>
+
+        <div class="totals-row">
+            <span>Discount</span>
+            <strong>- ₹{{ sale.discount|floatformat:2 }}</strong>
+        </div>
+
+        <div class="totals-row">
+            <span>Tax ({{ sale.tax_rate|floatformat:"-2" }}%)</span>
+            <strong>₹{{ sale.tax_amount|floatformat:2 }}</strong>
+        </div>
+
+        <div class="totals-row grand">
+            <span>Grand Total</span>
+            <span>₹{{ sale.grand_total|floatformat:2 }}</span>
+        </div>
+
+    </div>
+
+    {% if sale.note %}
+    <p class="help">Note: {{ sale.note }}</p>
+    {% endif %}
+
+</div>
+
+{% endblock %}

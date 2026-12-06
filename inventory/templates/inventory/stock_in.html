@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Stock In{% endblock %}
+
+{% block page_title %}Stock In{% endblock %}
+
+{% block content %}
+
+<div class="form-card">
+
+    <h1>Stock In</h1>
+
+    <p class="subtitle">
+        Record products received. The product's stock will increase automatically.
+    </p>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.non_field_errors }}
+
+        <div class="form-group">
+            <label for="{{ form.product.id_for_label }}">Product</label>
+            {{ form.product }}
+            {{ form.product.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.quantity.id_for_label }}">Quantity Received</label>
+            {{ form.quantity }}
+            {{ form.quantity.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.note.id_for_label }}">Note (optional)</label>
+            {{ form.note }}
+            {{ form.note.errors }}
+        </div>
+
+        <div class="buttons">
+
+            <button type="submit" class="btn btn-success">
+                Add Stock
+            </button>
+
+            <a href="{% url 'stock_out' %}" class="btn">
+                Go to Stock Out
+            </a>
+
+            <a href="{% url 'transaction_history' %}" class="btn btn-secondary">
+                View History
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

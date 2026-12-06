@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block title %}Invoice {{ sale.invoice_number }}{% endblock %}
+
+{% block body %}
+
+<div class="invoice-page">
+
+    <!-- Buttons (hidden when printing) -->
+
+    <div class="invoice-toolbar no-print">
+        <button type="button" class="btn" onclick="window.print()">Print Invoice</button>
+        <a href="{% url 'sale_invoice_pdf' sale.id %}" class="btn btn-secondary">Download PDF</a>
+        <a href="{% url 'sale_detail' sale.id %}" class="btn btn-secondary">← Back to Sale</a>
+    </div>
+
+    <div class="invoice">
+
+        <div class="invoice-header">
+
+            <div>
+                <h1>{{ business.name }}</h1>
+                <div class="invoice-meta">
+                    {% if business.address %}{{ business.address }}<br>{% endif %}
+                    {% if business.phone %}{{ business.phone }}<br>{% endif %}
+                    {% if business.email %}{{ business.email }}<br>{% endif %}
+                    {% if business.tax_id %}GSTIN: {{ business.tax_id }}{% endif %}
+                </div>
+            </div>
+
+            <div class="invoice-title">
+                <h2>INVOICE</h2>
+                <div class="invoice-meta">
+                    <strong>Invoice No:</strong> {{ sale.invoice_number }}<br>
+                    <strong>Date:</strong> {{ sale.created_at|date:"d M Y, h:i A" }}<br>
+                    <strong>Status:</strong>
+                    <span class="badge badge-{{ sale.status|lower }}">{{ sale.get_status_display }}</span>
+                </div>
+            </div>
+
+        </div>
+
+        {% if sale.is_cancelled %}
+        <div class="cancelled-banner">
+            CANCELLED on {{ sale.cancelled_at|date:"d M Y, h:i A" }}. Items were returned to stock.
+            {% if sale.cancel_reason %}Reason: {{ sale.cancel_reason }}{% endif %}
+        </div>
+        {% endif %}
+
+        <div class="bill-to">
+            <h4>BILL TO</h4>
+            <strong>{{ sale.customer_name }}</strong><br>
+            {% if sale.customer_phone %}{{ sale.customer_phone }}<br>{% endif %}
+            {% if sale.customer_address %}{{ sale.customer_address|linebreaksbr }}{% endif %}
+        </div>
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Product</th>
+                    <th>Code</th>
+                    <th class="text-right">Qty</th>
+                    <th class="text-right">Unit Price</th>
+                    <th class="text-right">Amount</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ item.product_name }}</td>
+                    <td>{{ item.product_code }}</td>
+                    <td class="text-right">{{ item.quantity }}</td>
+                    <td class="text-right">₹{{ item.unit_price|floatformat:2 }}</td>
+                    <td class="text-right">₹{{ item.line_total|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+
+        <div class="totals">
+
+            <div class="totals-row">
+                <span>Subtotal</span>
+                <strong>₹{{ sale.subtotal|floatformat:2 }}</strong>
+            </div>
+
+            {% if sale.discount %}
+            <div class="totals-row">
+                <span>Discount</span>
+                <strong>- ₹{{ sale.discount|floatformat:2 }}</strong>
+            </div>
+            {% endif %}
+
+            {% if sale.tax_rate %}
+            <div class="totals-row">
+                <span>Tax ({{ sale.tax_rate|floatformat:"-2" }}%)</span>
+                <strong>₹{{ sale.tax_amount|floatformat:2 }}</strong>
+            </div>
+            {% endif %}
+
+            <div class="totals-row grand">
+                <span>Grand Total</span>
+                <span>₹{{ sale.grand_total|floatformat:2 }}</span>
+            </div>
+
+        </div>
+
+        {% if sale.note %}
+        <p class="help">Note: {{ sale.note }}</p>
+        {% endif %}
+
+        <div class="invoice-footer">
+            Served by {{ sale.created_by.get_username }}<br>
+            {{ business.footer|default:"Thank you for your business!" }}
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

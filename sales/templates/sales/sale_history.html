@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+
+{% block title %}Sales History{% endblock %}
+
+{% block page_title %}Sales History{% endblock %}
+
+{% block content %}
+
+<!-- Filters -->
+
+<div class="filter-card">
+
+    <!-- Status buttons: keep search and dates, go back to page 1 -->
+
+    <div class="type-filters">
+
+        <a href="{% querystring status=None page=None %}"
+           class="filter {% if not selected_status %}active{% endif %}">
+            All Sales
+        </a>
+
+        <a href="{% querystring status='COMPLETED' page=None %}"
+           class="filter {% if selected_status == 'COMPLETED' %}active{% endif %}">
+            Completed
+        </a>
+
+        <a href="{% querystring status='CANCELLED' page=None %}"
+           class="filter {% if selected_status == 'CANCELLED' %}active{% endif %}">
+            Cancelled
+        </a>
+
+    </div>
+
+    <!-- Search and date filter -->
+
+    <form method="GET" action="{% url 'sale_history' %}" class="filter-form">
+
+        <div class="field field-search">
+            <label for="{{ filter_form.q.id_for_label }}">Search</label>
+            {{ filter_form.q }}
+        </div>
+
+        <div class="field">
+            <label for="{{ filter_form.start_date.id_for_label }}">From</label>
+            {{ filter_form.start_date }}
+        </div>
+
+        <div class="field">
+            <label for="{{ filter_form.end_date.id_for_label }}">To</label>
+            {{ filter_form.end_date }}
+        </div>
+
+        {% if selected_status %}
+        <input type="hidden" name="status" value="{{ selected_status }}">
+        {% endif %}
+
+        <div class="form-buttons">
+
+            <button type="submit" class="btn">
+                Search
+            </button>
+
+            {% if is_filtered %}
+            <a href="{% url 'sale_history' %}" class="btn btn-secondary">
+                Clear
+            </a>
+            {% endif %}
+
+        </div>
+
+    </form>
+
+    {% if filter_form.errors %}
+    <ul class="form-error">
+        {% for field, errors in filter_form.errors.items %}
+            {% for error in errors %}
+            <li>
+                {% if field == 'start_date' %}From date: {% elif field == 'end_date' %}To date: {% endif %}{{ error }}
+            </li>
+            {% endfor %}
+        {% endfor %}
+        <li>Showing all sales instead.</li>
+    </ul>
+    {% endif %}
+
+</div>
+
+
+<!-- Results -->
+
+{% if page_obj.paginator.count %}
+
+<div class="section-actions">
+
+    <p class="result-count">
+        Showing {{ page_obj.start_index }}–{{ page_obj.end_index }}
+        of {{ page_obj.paginator.count }}
+        sale{{ page_obj.paginator.count|pluralize }}
+    </p>
+
+    {% if perms.sales.add_sale %}
+    <a href="{% url 'sale_create' %}" class="btn btn-success">+ New Sale</a>
+    {% endif %}
+
+</div>
+
+<div class="table-container">
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>Invoice No.</th>
+                <th>Customer</th>
+                <th>Date &amp; Time</th>
+                <th class="text-right">Total Amount</th>
+                <th>Status</th>
+                <th>Sold By</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for sale in page_obj %}
+
+            <tr>
+                <td><a href="{% url 'sale_detail' sale.id %}" class="link">{{ sale.invoice_number }}</a></td>
+                <td>{{ sale.customer_name }}</td>
+                <td class="date-cell">{{ sale.created_at|date:"d M Y, h:i A" }}</td>
+                <td class="text-right quantity">₹{{ sale.grand_total|floatformat:2 }}</td>
+                <td><span class="badge badge-{{ sale.status|lower }}">{{ sale.get_status_display }}</span></td>
+                <td>{{ sale.created_by.get_username }}</td>
+                <td>
+                    <div class="row-actions">
+                        <a href="{% url 'sale_detail' sale.id %}" class="link">View</a>
+                        <a href="{% url 'sale_invoice' sale.id %}" class="link">Invoice</a>
+                    </div>
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+
+<!-- Pagination (only when there is more than one page) -->
+
+{% if page_obj.paginator.num_pages > 1 %}
+
+<div class="pagination">
+
+    {% if page_obj.has_previous %}
+        <a href="{% querystring page=1 %}" class="page-link">« First</a>
+        <a href="{% querystring page=page_obj.previous_page_number %}" class="page-link">‹ Previous</a>
+    {% else %}
+        <span class="page-link disabled">« First</span>
+        <span class="page-link disabled">‹ Previous</span>
+    {% endif %}
+
+    <span class="page-info">
+        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+    </span>
+
+    {% if page_obj.has_next %}
+        <a href="{% querystring page=page_obj.next_page_number %}" class="page-link">Next ›</a>
+        <a href="{% querystring page=page_obj.paginator.num_pages %}" class="page-link">Last »</a>
+    {% else %}
+        <span class="page-link disabled">Next ›</span>
+        <span class="page-link disabled">Last »</span>
+    {% endif %}
+
+</div>
+
+{% endif %}
+
+{% else %}
+
+<!-- Friendly empty messages -->
+
+<div class="table-container">
+
+    {% if not has_any_sales %}
+
+    <div class="empty">
+        <h3>No sales yet</h3>
+        <p>Completed sales and their invoices will be listed here.</p>
+        {% if perms.sales.add_sale %}
+        <a href="{% url 'sale_create' %}" class="btn btn-success">+ Create your first sale</a>
+        {% endif %}
+    </div>
+
+    {% else %}
+
+    <div class="empty">
+        <h3>No sales match your filters</h3>
+        <p>Try a different invoice number, customer name, status or date range.</p>
+        <a href="{% url 'sale_history' %}" class="btn btn-secondary">Clear all filters</a>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endif %}
+
+{% endblock %}

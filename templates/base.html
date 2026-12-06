@@ -1,0 +1,138 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}Inventory{% endblock %} | Inventory Management</title>
+
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+
+<body>
+
+{% block body %}
+
+    {% with current=request.resolver_match.url_name %}
+
+    <!-- Sidebar: each link appears only if the user has permission -->
+
+    <nav class="sidebar">
+
+        <h2>Inventory</h2>
+
+        <a href="{% url 'product_dashboard' %}" class="{% if current == 'product_dashboard' %}active{% endif %}">
+            Dashboard
+        </a>
+
+        {% if perms.products.view_product %}
+        <a href="{% url 'product_list' %}" class="{% if current == 'product_list' or current == 'edit_product' or current == 'delete_product' %}active{% endif %}">
+            View Products
+        </a>
+        {% endif %}
+
+        {% if perms.products.add_product %}
+        <a href="{% url 'add_product' %}" class="{% if current == 'add_product' %}active{% endif %}">
+            Add Product
+        </a>
+        {% endif %}
+
+        {% if perms.inventory.add_stocktransaction %}
+        <a href="{% url 'stock_in' %}" class="{% if current == 'stock_in' %}active{% endif %}">
+            Stock In
+        </a>
+
+        <a href="{% url 'stock_out' %}" class="{% if current == 'stock_out' %}active{% endif %}">
+            Stock Out
+        </a>
+        {% endif %}
+
+        {% if perms.inventory.view_stocktransaction %}
+        <a href="{% url 'transaction_history' %}" class="{% if current == 'transaction_history' %}active{% endif %}">
+            Transaction History
+        </a>
+        {% endif %}
+
+        {% if perms.auth.view_user %}
+        <a href="{% url 'user_list' %}" class="{% if current == 'user_list' or current == 'user_add' or current == 'user_edit' or current == 'user_set_password' %}active{% endif %}">
+            User Management
+        </a>
+        {% endif %}
+
+        {% if user.is_staff %}
+        <a href="/admin/">
+            Admin Panel
+        </a>
+        {% endif %}
+
+        {% if perms.sales.view_sale %}
+        <a href="{% url 'sales_dashboard' %}" class="{% if current == 'sales_dashboard' or current == 'sale_history' or current == 'sale_detail' or current == 'sale_cancel' %}active{% endif %}">
+            Sales Management
+        </a>
+        {% endif %}
+
+        {% if perms.sales.add_sale %}
+        <a href="{% url 'sale_create' %}" class="{% if current == 'sale_create' %}active{% endif %}">
+            New Sale
+        </a>
+        {% endif %}
+
+        {% if user_role == 'Admin' %}
+        <span class="nav-disabled">Reports <span class="soon">Soon</span></span>
+        {% endif %}
+
+    </nav>
+
+    {% endwith %}
+
+
+    <!-- Main Content -->
+
+    <div class="main">
+
+        <header class="topbar">
+
+            <h2>{% block page_title %}{% endblock %}</h2>
+
+            {% if user.is_authenticated %}
+            <div class="user-box">
+
+                <span class="user-name">{{ user.get_username }}</span>
+
+                {% if user_role %}
+                    <span class="role-badge role-{{ user_role|lower }}">{{ user_role }}</span>
+                {% else %}
+                    <span class="role-badge">No role</span>
+                {% endif %}
+
+                <a href="{% url 'password_change' %}">Change password</a>
+
+                <form method="POST" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-sm">Logout</button>
+                </form>
+
+            </div>
+            {% endif %}
+
+        </header>
+
+        {% if messages %}
+        <ul class="messages">
+            {% for message in messages %}
+            <li class="message {{ message.tags }}">{{ message }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+
+    </div>
+
+{% endblock %}
+
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>

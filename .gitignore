@@ -1,0 +1,19 @@
+# Secrets and local data - never commit these
+.env
+*.sqlite3
+backups/
+reports/
+
+# Python / Django
+venv/
+__pycache__/
+*.pyc
+staticfiles/
+
+# Personal notes and empty placeholder files (kept on this computer only)
+inventory_project/first degree.txt
+inventory_project/main configuration
+inventory/stock in
+inventory/out and inventory transactions
+sales/Sales and sales records
+static/CSS and design files

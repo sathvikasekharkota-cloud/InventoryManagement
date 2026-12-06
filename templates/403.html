@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}Access Denied{% endblock %}
+
+{% block page_title %}Access Denied{% endblock %}
+
+{% block content %}
+
+<div class="form-card">
+
+    <h1 class="danger">You don't have permission to do this</h1>
+
+    <p class="subtitle">
+        {% if user_role %}
+            Your role is <strong>{{ user_role }}</strong>, and this page or action needs a role with more permissions.
+        {% else %}
+            Your account doesn't have a role yet.
+        {% endif %}
+        If you think this is a mistake, please contact an administrator.
+    </p>
+
+    <div class="buttons">
+        <a href="{% url 'product_dashboard' %}" class="btn">Back to Dashboard</a>
+    </div>
+
+</div>
+
+{% endblock %}

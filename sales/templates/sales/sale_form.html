@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}New Sale{% endblock %}
+
+{% block page_title %}New Sale{% endblock %}
+
+{% block content %}
+
+<form method="POST" id="sale-form" data-tax-rate="{{ tax_rate }}" novalidate>
+
+    {% csrf_token %}
+
+    {{ form.submission_token }}
+
+    {% if form.non_field_errors %}
+    <ul class="errorlist nonfield">
+        {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if formset.non_form_errors %}
+    <ul class="errorlist nonfield">
+        {% for error in formset.non_form_errors %}<li>{{ error }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+
+
+    <!-- Customer -->
+
+    <div class="sale-card">
+
+        <h3>Customer Details</h3>
+
+        <div class="form-grid">
+
+            <div class="form-group">
+                <label for="{{ form.customer_name.id_for_label }}">Customer Name</label>
+                {{ form.customer_name }}
+                <p class="help">Leave empty for a walk-in customer.</p>
+                {{ form.customer_name.errors }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.customer_phone.id_for_label }}">Phone (optional)</label>
+                {{ form.customer_phone }}
+                {{ form.customer_phone.errors }}
+            </div>
+
+            <div class="form-group full">
+                <label for="{{ form.customer_address.id_for_label }}">Address (optional)</label>
+                {{ form.customer_address }}
+                {{ form.customer_address.errors }}
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Products -->
+
+    <div class="sale-card">
+
+        <div class="section-actions">
+            <h3>Products</h3>
+            <button type="button" class="btn" id="add-item">+ Add Product</button>
+        </div>
+
+        {{ formset.management_form }}
+
+        <div class="table-container">
+
+            <table class="items-table">
+
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th class="text-right">Price</th>
+                        <th class="text-right">In Stock</th>
+                        <th>Quantity</th>
+                        <th class="text-right">Line Total</th>
+                        <th>Remove</th>
+                    </tr>
+                </thead>
+
+                <tbody id="item-rows">
+
+                    {% for item_form in formset %}
+                    <tr class="item-row">
+                        <td>
+                            {{ item_form.product }}
+                            {{ item_form.product.errors }}
+                        </td>
+                        <td class="item-price text-right">-</td>
+                        <td class="item-stock text-right">-</td>
+                        <td>
+                            {{ item_form.quantity }}
+                            {{ item_form.quantity.errors }}
+                            <div class="stock-warning"></div>
+                        </td>
+                        <td class="item-total text-right">-</td>
+                        <td>
+                            <label class="remove-toggle">{{ item_form.DELETE }} Remove</label>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <!-- A blank row that the "+ Add Product" button copies -->
+        <template id="item-template">
+            <tr class="item-row">
+                <td>{{ formset.empty_form.product }}</td>
+                <td class="item-price text-right">-</td>
+                <td class="item-stock text-right">-</td>
+                <td>
+                    {{ formset.empty_form.quantity }}
+                    <div class="stock-warning"></div>
+                </td>
+                <td class="item-total text-right">-</td>
+                <td>
+                    <label class="remove-toggle">{{ formset.empty_form.DELETE }} Remove</label>
+                </td>
+            </tr>
+        </template>
+
+
+        <!-- Totals -->
+
+        <div class="totals">
+
+            <div class="totals-row">
+                <span>Subtotal</span>
+                <strong id="subtotal">₹0.00</strong>
+            </div>
+
+            <div class="totals-row">
+                <label for="{{ form.discount.id_for_label }}">Discount (₹)</label>
+                {{ form.discount }}
+            </div>
+            {{ form.discount.errors }}
+            <div class="stock-warning text-right" id="discount-warning"></div>
+
+            <div class="totals-row">
+                <span>Tax ({{ tax_rate|floatformat:"-2" }}%)</span>
+                <strong id="tax">₹0.00</strong>
+            </div>
+
+            <div class="totals-row grand">
+                <span>Grand Total</span>
+                <span id="grand-total">₹0.00</span>
+            </div>
+
+            <p class="help">
+                Final prices and stock are checked again when you confirm the sale.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- Note -->
+
+    <div class="sale-card">
+
+        <div class="form-group">
+            <label for="{{ form.note.id_for_label }}">Note (optional)</label>
+            {{ form.note }}
+            {{ form.note.errors }}
+        </div>
+
+        <div class="buttons">
+
+            <button type="submit" class="btn btn-success" id="confirm-sale">
+                Confirm Sale
+            </button>
+
+            <a href="{% url 'sales_dashboard' %}" class="btn btn-secondary">
+                Cancel
+            </a>
+
+        </div>
+
+    </div>
+
+</form>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/sale_form.js' %}"></script>
+{% endblock %}

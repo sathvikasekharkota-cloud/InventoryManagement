@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Product{% endblock %}
+
+{% block page_title %}Product Management{% endblock %}
+
+{% block content %}
+
+<div class="form-card">
+
+    <h1>Edit Product</h1>
+
+    <p class="subtitle">
+        Update the details of {{ product.product_name }}.
+    </p>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label for="{{ form.product_name.id_for_label }}">Product Name</label>
+            {{ form.product_name }}
+            {{ form.product_name.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.product_code.id_for_label }}">Product Code</label>
+            {{ form.product_code }}
+            {{ form.product_code.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.category.id_for_label }}">Category</label>
+            {{ form.category }}
+            {{ form.category.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.price.id_for_label }}">Price (₹)</label>
+            {{ form.price }}
+            {{ form.price.errors }}
+        </div>
+
+        <div class="form-group">
+            <label>Current Stock Quantity</label>
+            <div class="readonly-value">{{ product.quantity }}</div>
+            <p class="help">
+                Stock cannot be edited here. Use
+                {% if perms.inventory.add_stocktransaction %}
+                    <a href="{% url 'stock_in' %}" class="link">Stock In</a> or
+                    <a href="{% url 'stock_out' %}" class="link">Stock Out</a>
+                {% else %}
+                    Stock In or Stock Out
+                {% endif %}
+                so every change is recorded in the history.
+            </p>
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.description.id_for_label }}">Description</label>
+            {{ form.description }}
+            {{ form.description.errors }}
+        </div>
+
+        <div class="buttons">
+
+            <button type="submit" class="btn btn-success">
+                Update Product
+            </button>
+
+            <a href="{% url 'product_list' %}" class="btn btn-secondary">
+                Cancel
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

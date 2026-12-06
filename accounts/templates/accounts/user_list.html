@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}User Management{% endblock %}
+
+{% block page_title %}User Management{% endblock %}
+
+{% block content %}
+
+<div class="toolbar">
+
+    <p class="result-count">
+        {{ rows|length }} user{{ rows|length|pluralize }}
+    </p>
+
+    {% if perms.auth.add_user %}
+    <a href="{% url 'user_add' %}" class="btn btn-success">
+        + Add User
+    </a>
+    {% endif %}
+
+</div>
+
+<div class="table-container">
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Last Login</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for row in rows %}
+
+            <tr>
+                <td>
+                    <strong>{{ row.user.username }}</strong>
+                    {% if row.is_self %}<span class="muted">(you)</span>{% endif %}
+                </td>
+                <td>{{ row.user.get_full_name|default:"-" }}</td>
+                <td>{{ row.user.email|default:"-" }}</td>
+                <td>
+                    {% if row.role %}
+                        <span class="role-badge role-{{ row.role|lower }}">{{ row.role }}</span>
+                    {% else %}
+                        <span class="role-badge">No role</span>
+                    {% endif %}
+                    {% if row.user.is_superuser %}<span class="muted">superuser</span>{% endif %}
+                </td>
+                <td>
+                    {% if row.user.is_active %}
+                        <span class="badge badge-active">Active</span>
+                    {% else %}
+                        <span class="badge badge-inactive">Inactive</span>
+                    {% endif %}
+                </td>
+                <td class="date-cell">{{ row.user.last_login|date:"d M Y, h:i A"|default:"Never" }}</td>
+                <td>
+                    {% if row.can_manage and perms.auth.change_user %}
+                    <div class="row-actions">
+
+                        <a href="{% url 'user_edit' row.user.id %}" class="link">Edit</a>
+
+                        <a href="{% url 'user_set_password' row.user.id %}" class="link">Password</a>
+
+                        {% if not row.is_self %}
+                        <form method="POST" action="{% url 'user_toggle_active' row.user.id %}">
+                            {% csrf_token %}
+                            {% if row.user.is_active %}
+                                <button type="submit" class="btn btn-warning btn-sm">Deactivate</button>
+                            {% else %}
+                                <button type="submit" class="btn btn-success btn-sm">Activate</button>
+                            {% endif %}
+                        </form>
+                        {% endif %}
+
+                    </div>
+                    {% else %}
+                        <span class="muted">Superuser only</span>
+                    {% endif %}
+                </td>
+            </tr>
+
+            {% empty %}
+
+            <tr>
+                <td colspan="7" class="no-data">No users found.</td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endblock %}
