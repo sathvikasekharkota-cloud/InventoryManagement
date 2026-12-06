@@ -641,3 +641,35 @@ class SeedDemoDataTests(TestCase):
             with mock.patch.dict(connection.settings_dict, {'NAME': missing}):
                 with self.assertRaisesMessage(CommandError, 'does not exist'):
                     check_database_is_safe()
+
+
+class SeedDemoDataOriginalDatabaseTests(TestCase):
+
+    def test_original_database_allowed_only_with_the_option(self):
+        original = str(Path(settings.BASE_DIR) / 'db.sqlite3')
+        with mock.patch.dict(connection.settings_dict, {'NAME': original}):
+            self.assertIn('THE ORIGINAL DATABASE', check_database_is_safe(allow_original=True))
+            with mock.patch.dict(os.environ, {'DJANGO_DB_PATH': 'db.sqlite3'}):
+                with self.assertRaisesMessage(CommandError, 'ORIGINAL database'):
+                    check_database_is_safe(allow_original=False)
+
+    def test_option_never_allows_a_backup_file(self):
+        backup = str(Path(settings.BASE_DIR) / 'backups' / 'db_before_phase5_2026-12-06.sqlite3')
+        with mock.patch.dict(connection.settings_dict, {'NAME': backup}), \
+                mock.patch.dict(os.environ, {'DJANGO_DB_PATH': 'x'}):
+            with self.assertRaisesMessage(CommandError, 'backup file'):
+                check_database_is_safe(allow_original=True)
+
+    def test_typed_confirmation_is_required(self):
+        target = 'sales.management.commands.seed_demo_data'
+        with mock.patch(f'{target}.is_original_database', return_value=True), \
+                mock.patch(f'{target}.check_database_is_safe', return_value='db.sqlite3 (THE ORIGINAL DATABASE)'):
+            for answer in ['', 'yes', 'import demo data']:
+                with mock.patch('builtins.input', return_value=answer):
+                    with self.assertRaisesMessage(CommandError, 'Nothing was changed'):
+                        call_command('seed_demo_data', '--allow-original-database', stdout=StringIO())
+            self.assertEqual(Product.objects.count(), 0)
+            self.assertEqual(Sale.objects.count(), 0)
+            with mock.patch('builtins.input', return_value='IMPORT DEMO DATA'):
+                call_command('seed_demo_data', '--allow-original-database', stdout=StringIO())
+            self.assertEqual(Product.objects.filter(product_code__startswith='DEMO-').count(), 20)

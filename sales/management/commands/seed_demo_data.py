@@ -7,7 +7,8 @@ Adds realistic DEMO products, stock deliveries and sales to a TEST database.
 
 Safety
 ------
-* Refuses to run on the original db.sqlite3, on a file inside backups/,
+* Refuses to run on the original db.sqlite3 (unless --allow-original-database
+  is given AND "IMPORT DEMO DATA" is typed), on a file inside backups/,
   or when DJANGO_DB_PATH is not set. The database file must already exist
   (copy db.sqlite3 first), so a new empty database is never created by mistake.
 * Never deletes or edits existing products, users, sales or transactions.
@@ -159,8 +160,21 @@ SALES = [
 ]
 
 
-def check_database_is_safe():
-    """Return a description of the database, or raise CommandError if it is not a safe target."""
+def is_original_database():
+    name = str(connection.settings_dict['NAME'])
+    if 'memory' in name:
+        return False
+    original = (Path(settings.BASE_DIR) / 'db.sqlite3').resolve()
+    target = Path(name).resolve()
+    return target == original or (target.exists() and original.exists() and os.path.samefile(target, original))
+
+
+def check_database_is_safe(allow_original=False):
+    """Return a description of the database, or raise CommandError if it is not a safe target.
+
+    allow_original=True is only for an import into the real database that
+    the owner approved (the command still asks for a typed confirmation).
+    """
     name = str(connection.settings_dict['NAME'])
     if 'memory' in name:
         return 'in-memory test database'
@@ -168,6 +182,8 @@ def check_database_is_safe():
     original = (Path(settings.BASE_DIR) / 'db.sqlite3').resolve()
     target = Path(name).resolve()
 
+    if allow_original and is_original_database():
+        return f'{target}  (THE ORIGINAL DATABASE)'
     if not os.environ.get('DJANGO_DB_PATH'):
         raise CommandError('DJANGO_DB_PATH is not set. Demo data is only added to a separate test database.')
     if target == original or (target.exists() and original.exists() and os.path.samefile(target, original)):
@@ -185,19 +201,31 @@ def local_time(days_ago, hour, minute=0):
 
 
 class Command(BaseCommand):
-    help = 'Add demo products and sales to the database chosen with DJANGO_DB_PATH (never the original).'
+    help = ('Add demo products and sales to the database chosen with DJANGO_DB_PATH. The original '
+            'db.sqlite3 is refused unless --allow-original-database is given and confirmed.')
 
     def add_arguments(self, parser):
         parser.add_argument('--check-only', action='store_true',
                             help='Only show which database would be used; change nothing.')
+        parser.add_argument('--allow-original-database', action='store_true',
+                            help='Import into the ORIGINAL db.sqlite3 (only after a backup and the '
+                                 "owner's approval). You must type IMPORT DEMO DATA to continue.")
 
     def handle(self, *args, **options):
-        target = check_database_is_safe()
+        allow_original = options['allow_original_database']
+        target = check_database_is_safe(allow_original=allow_original)
         self.stdout.write(f'Database: {target}')
-        self.stdout.write(f'Original (never touched): {(Path(settings.BASE_DIR) / "db.sqlite3").resolve()}')
         if options['check_only']:
-            self.stdout.write(self.style.SUCCESS('Safe target. Nothing was changed (--check-only).'))
+            self.stdout.write(self.style.SUCCESS('Nothing was changed (--check-only).'))
             return
+        if allow_original and is_original_database():
+            self.stdout.write(self.style.WARNING(
+                'You are about to add demo products, sales and stock records to your REAL database.\n'
+                'Existing records are not changed. Make sure you have a backup.'))
+            if input('Type IMPORT DEMO DATA to continue: ').strip() != 'IMPORT DEMO DATA':
+                raise CommandError('Cancelled. Nothing was changed.')
+        else:
+            self.stdout.write(f'Original (never touched): {(Path(settings.BASE_DIR) / "db.sqlite3").resolve()}')
 
         cashier, manager = self.demo_users()
         counts = {k: 0 for k in ['products_created', 'products_skipped', 'deliveries_created',
